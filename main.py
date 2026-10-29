@@ -8,6 +8,10 @@ import sys
 import shutil
 import matplotlib.pyplot as plt
 from alive_progress import alive_bar
+#TODO:
+#   - Use numpy array instead of using getpixel should be a big performance boost!
+
+
 sys.path.append(r"C:\ProgramData\chocolatey\lib\ffmpeg\tools\ffmpeg\bin")
 input_video =  os.path.join(os.path.dirname(__file__), "input2.mp4")
 # First we need to take a video and turn it into images
@@ -69,6 +73,7 @@ with alive_bar(total=len(os.listdir(input_frames))) as bar:
         #newimg.save(os.path.join(output_frames, os.path.splitext(os.path.basename(frame))[0]+"_ascii.png"))
         plt.imshow(newimg)
         plt.draw()
+        #hate this so much but this is seemingly the only way to do this for some reason
         plt.pause(0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001)
     
         bar()
