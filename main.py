@@ -5,21 +5,27 @@ from ffmpeg.ffmpeg import FFmpeg
 from ffmpeg import progress
 from ffmpeg import probe
 import sys
+from numpy import asarray
+import numpy as np
 import shutil
+from cv2 import imshow
+import time
 import matplotlib.pyplot as plt
 from alive_progress import alive_bar
+from pprint import pprint
 #TODO:
-#   - Use numpy array instead of using getpixel should be a big performance boost!
+#   - use multiprocessing to convert and generate images simultaneously
 
 
 sys.path.append(r"C:\ProgramData\chocolatey\lib\ffmpeg\tools\ffmpeg\bin")
-input_video =  os.path.join(os.path.dirname(__file__), "input2.mp4")
+input_video =  os.path.join(os.path.dirname(__file__), "input.mp4")
 # First we need to take a video and turn it into images
 # we will use ffmpeg for this and save the images to a temp folder
 maxframes = probe(input_video)["streams"][0]["nb_frames"]
-
-asciis = ["=","+"]
-
+#darker -> brighter
+asciiPallete = [" ", ".", "_", "-", "*", "+", "@"]
+npascii = np.array(asciiPallete)
+bins = np.linspace(0,1,len(npascii))
 #with tempfile.TemporaryDirectory() as tempdir:
 tempdir=""
 
@@ -38,7 +44,7 @@ ffmpeg = (
     .input(input_video)
     .output(
         os.path.join(tempdir, r"input_frames\frame_%04d.png"),
-        vf="scale=64:-1:flags=neighbor",
+        vf="scale=-2:64",
     )
 )
 with alive_bar(total = int(maxframes), manual=True) as bar:
@@ -48,35 +54,28 @@ with alive_bar(total = int(maxframes), manual=True) as bar:
         #print(f"{progress.frame} / {maxframes}")
         bar(progress.frame / int(maxframes)) 
     ffmpeg.execute()
-#print(os.listdir(input_frames))
 #next for each pixel of each frame in the folder we check it's brightness and assign it a letter
-plt.ion()
-plt.show()
 with alive_bar(total=len(os.listdir(input_frames))) as bar:
     bar.title = "Converting to Ascii"
-    for frame in os.listdir(input_frames):
+    for frame in sorted(os.listdir(input_frames)):
         frame = os.path.join(input_frames, frame)
-        img =  Image.open(frame)
-        newimg = Image.new("RGBA", size=(img.width*8,img.height*8), color=(0,0,0))
-        d1 = ImageDraw.Draw(newimg)
-        for x in range(img.width):
-            for y in range(img.height):
-                colour = img.getpixel((x,y))
-                asciichar = ""
-                Y = (3*colour[0] + 10*colour[1] + colour[2]) // 14
-                if(Y > (253/2)):
-                    asciichar = "+"
-                else:
-                    asciichar = "-"
-                #print(f"Brightness: {Y} | Ascii Char: {asciichar}")
-                d1.text((x*8,y*8), asciichar)
-        #newimg.save(os.path.join(output_frames, os.path.splitext(os.path.basename(frame))[0]+"_ascii.png"))
-        plt.imshow(newimg)
-        plt.draw()
-        #hate this so much but this is seemingly the only way to do this for some reason
-        plt.pause(0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001)
-    
+        npimg = asarray(Image.open(frame).convert("RGB"), dtype=np.int32)
+        Y = (3 * npimg[..., 0] + 10 * npimg[..., 1] + npimg[..., 2]) / 14   # perceived brightness, 0-255
+        N = Y / 255.0
+        #N is a single float brightness value for each pixel
+        asciimage = Image.new("RGBA", (npimg.shape[1]*8, npimg.shape[0]*8), color=(0,0,0))
+        d1 = ImageDraw.Draw(asciimage)
+        #digitize takes that float and assigns it to a "bin" aka an index in the asciipallete array
+        idx = np.digitize(N, bins)-1
+        chars = npascii[idx]
+        it = np.nditer(chars, flags=["multi_index"])
+        for x in it:
+            d1.text((it.multi_index[1]*8, it.multi_index[0]*8), str(x))
+        asciimage.save(os.path.join(output_frames, f"{os.path.basename(frame)}_array.png"))
         bar()
+        
+        
+    
 
     
         
