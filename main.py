@@ -19,18 +19,20 @@ from fractions import Fraction
 TileSize = 8
 WindowSize = [1920,1080]
 sys.path.append(r"C:\ProgramData\chocolatey\lib\ffmpeg\tools\ffmpeg\bin")
-input_video =  os.path.join(os.path.dirname(__file__), "input6.mp4")
+input_video =  os.path.join(os.path.dirname(__file__), "input4.mp4")
 # First we need to take a video and turn it into images
 # we will use ffmpeg for this and save the images to a temp folder
 videoprobe = probe(input_video)
 maxframes = videoprobe["streams"][0]["nb_frames"]
 fps = Fraction(int(videoprobe["streams"][0]["avg_frame_rate"].split("/")[0]), int(videoprobe["streams"][0]["avg_frame_rate"].split("/")[1]))
-print(fps)
+print(float(fps))
 #darker -> brighter
 asciiPallete = [".", "*", "+", "&"]
 npascii = np.array(asciiPallete)
 def htrgb(hexcode):return tuple(int(hexcode.lstrip('#')[i:i+2], 16) for i in (0, 2, 4))
 colourPallete= [htrgb("#0D3D35"),htrgb("#197772"),htrgb("#409194"),htrgb("#2EDDAC")]
+npcolour = np.array(colourPallete)
+colourbins = np.linspace(0,1,len(npcolour))
 font = ImageFont.load_default(TileSize)
 asciitiles = np.zeros((len(asciiPallete), TileSize, TileSize), dtype=np.uint8)
 #create a tile for each ascii character
@@ -39,8 +41,11 @@ for i, char in enumerate(asciiPallete):
     txt = ImageDraw.Draw(tile)
     txt.text((TileSize/2,TileSize/2), char, fill=255, font=font, anchor="mm")
     imgarr = np.asarray(tile)
+    print(imgarr)
+    print(npcolour)
+    colour_img = np.digitize(imgarr, colourbins)
     #pprint(imgarr)
-    asciitiles[i] = imgarr
+    asciitiles[i] = colour_img
         
 
 
@@ -92,14 +97,10 @@ with alive_bar(total=len(os.listdir(input_frames))) as bar:
         #N is a single float brightness value for each pixel
         #digitize takes that float and assigns it to a "bin" aka an index in the asciipallete array
         idx = np.digitize(N, bins)-1
-        colourarr = np.array(colourPallete, dtype=np.uint8)
         asciimage = asciitiles[idx].transpose(0,2,1,3).reshape(idx.shape[0]*TileSize, idx.shape[1]*TileSize)
         ratio = min(WindowSize[0]/npimg.shape[1], WindowSize[1] / npimg.shape[0])
         size = (int((npimg.shape[1] * ratio)), int((npimg.shape[0] * ratio)) )
         im = Image.fromarray(asciimage).resize(size)
-        gray = np.asarray(im)
-        levels = np.digitize(gray, [64, 128, 192])
-        im = Image.fromarray(colourarr[levels])
         # final = ImageTk.PhotoImage(im)
         # label1["image"]= final
         # root.update()
