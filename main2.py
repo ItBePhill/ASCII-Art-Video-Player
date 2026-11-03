@@ -16,16 +16,9 @@ class VideoData():
         self.mFileName = filename
         self.mMaxFrames = maxframes
         self.mFrameRate = framerate
-        self.mFrameTime = framerate / 1000
+        self.mFrameTime = 1000 / framerate 
         self.mWidth = width
         self.mHeight = height
-        self.mExtractionFolder = name
-        
-        if(os.path.exists(self.mExtractionFolder)):
-            shutil.rmtree(self.mExtractionFolder)
-            os.makedirs(self.mExtractionFolder)
-        else:
-            os.makedirs(self.mExtractionFolder)
     @staticmethod
     def CreateNew(filename):
         try:
@@ -60,35 +53,41 @@ def calcAscii(imageArr, conversionInfo):
 
 
 def showimage(result, conversionInfo, startStartTime, totalFrames):
+    startTime = datetime.datetime.now()
     try:
         inputimage = Image.frombytes("RGB", size, result.stdout.read(size[0] * size[1] * 3))
     except ValueError as e:
         print(e)
         return
-    startTime = datetime.datetime.now()
+  
     finalascii = calcAscii(np.asarray(inputimage, dtype=np.uint32),conversionInfo)
-    photoimage = ImageTk.PhotoImage(Image.fromarray(finalascii).resize((720,720)))
+    photoimage = ImageTk.PhotoImage(Image.fromarray(finalascii, "L").resize((720*2,720), Image.BILINEAR))#type:ignore
     label1.image = photoimage #type:ignore
     label1["image"] = photoimage
     endTime = datetime.datetime.now()
     asciiTime = (endTime-startTime)
-    #timetowait = int((videodata.mFrameTime * 1000) - (asciiTime.microseconds / 1000))
-    timetowait = 1
-    if timetowait < 0:
-        timetowait = int(videodata.mFrameTime * 1000)
-    #print(timetowait)
+    #print(videodata.mFrameTime)
+    #timetowait = int((videodata.mFrameTime * 1000) - (asciiTime.total_seconds() / 1000))
+    timetowait = int(max(1, videodata.mFrameTime - asciiTime.total_seconds() / 1000))
+    print(timetowait)
     totalTime = datetime.datetime.now() - startStartTime
     totalFrames +=1
     if totalTime.seconds != 0 and totalFrames != 0:
-        #print(f"{round(totalFrames / totalTime.seconds, 1)} / {videodata.mFrameRate}")
-        label2.text = f"fps: {str(round(totalFrames / totalTime.seconds, 1))}" #type:ignore
-        label2["text"] = f"fps: {str(round(totalFrames / totalTime.seconds, 1))}"
-    label3.text = f"Ascii Conversion Time: {asciiTime.microseconds / 1000000}" #type:ignore
-    label3["text"] = f"Ascii Conversion Time (Seconds): {asciiTime.microseconds / 1000000}"
+        #print(f"{round(totalFrames / totalTime.total_seconds(), 1)} / {videodata.mFrameRate}")
+        # label2.text = f"fps: {str(round(totalFrames / totalTime.total_seconds(), 1))}" #type:ignore
+        # label2["text"] = f"fps: {str(round(totalFrames / totalTime.total_seconds(), 1))}"
+        label2.text = f"fps: {round(1 / (timetowait / 1000), 2)}" #type:ignore
+        label2["text"] = f"fps: {round(1 / (timetowait / 1000), 2)}"
+
+    label3.text = f"Ascii Conversion Time: {asciiTime.total_seconds()}" #type:ignore
+    label3["text"] = f"Ascii Conversion Time (Seconds): {asciiTime.total_seconds()}"
+   
+   
+   
     root.after(timetowait, lambda:showimage(result, conversionInfo, startStartTime, totalFrames))
 
 def createAsciiTiles(asciiPallete, tileSize, font):
-    asciiTiles = np.zeros((len(asciiPallete), tileSize, tileSize))
+    asciiTiles = np.zeros((len(asciiPallete), tileSize, tileSize), dtype=np.uint8)
     asciiArray = np.array(asciiPallete)
     for i, char in enumerate(asciiArray):
         #create a tile write the character to it and save it into the tiles array
@@ -107,21 +106,21 @@ def createAsciiTiles(asciiPallete, tileSize, font):
 #--------- initialisation ----------
 #Generate Tiles
 #Darker -> Brighter
-asciiPallete = list(r"$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\|()1{}[]?-_+~<>i!lI;:,^`'")
+asciiPallete = list(r"█▇▆▅▄▃▂▁")
 asciiPallete.reverse()
-tileSize = 16
+asciiPallete.append(" ")
+tileSize = 8
 font = ImageFont.truetype(r"C:\Users\Phill\source\repos\video-to-ascii\dejavu-sans-mono\ttf\DejaVuSansMono.ttf")
 bins, tiles = createAsciiTiles(asciiPallete, tileSize, font)
-filename = "input6.mp4"
+filename = "input7.mp4"
 videodata:VideoData = VideoData.CreateNew(filename) #type:ignore
 #------------------ /initialisation ------------------
 #----------- Video Streaming & Conversion ------------
 #we need to start streaming the video in
-size = (128*2,128)
+size = (200*2,200)
 ffmpegProcessCommand = ["ffmpeg", "-i", filename, "-f" , "rawvideo", "-pix_fmt", "rgb24", "-vf",f"scale={size[0]}:{size[1]}:flags=neighbor" ,"pipe:1"]
 result = subprocess.Popen(ffmpegProcessCommand, stdout=subprocess.PIPE, stderr = subprocess.DEVNULL)
 
-sizeMult = 8
 root = tk.Tk()
 root.geometry(f"1280x720")
 label2 = tk.Label(root, font=nametofont("TkTextFont"))
@@ -133,7 +132,7 @@ label1.pack()
 totaltime = 0
 startStartTime = datetime.datetime.now()
 totalFrames = 0
-conversionInfo = [tileSize, tiles, bins, .75]
+conversionInfo = [tileSize, tiles, bins, 1]
 #                                        ^ gamma
 
 showimage(result, conversionInfo, startStartTime, totalFrames)
