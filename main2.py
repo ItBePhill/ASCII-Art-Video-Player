@@ -2,6 +2,7 @@ from ffmpeg import probe
 import ffmpeg.errors
 from fractions import Fraction
 import numpy as np
+import math
 import os
 import shutil
 import subprocess
@@ -11,10 +12,9 @@ from PIL import Image, ImageTk, ImageDraw, ImageFont
 from alive_progress import alive_bar
 import datetime
 class VideoData():
-    def __init__(self, name, filename, maxframes, framerate, width, height):
+    def __init__(self, name, filename, framerate, width, height):
         self.mName = name
         self.mFileName = filename
-        self.mMaxFrames = maxframes
         self.mFrameRate = framerate
         self.mFrameTime = 1000 / framerate 
         self.mWidth = width
@@ -26,11 +26,10 @@ class VideoData():
         except ffmpeg.Error as e:
             print(e)
         else:
-            maxframes = float(videoprobe["streams"][0]["nb_frames"])
             framerate = float(Fraction(int(videoprobe["streams"][0]["avg_frame_rate"].split("/")[0]), int(videoprobe["streams"][0]["avg_frame_rate"].split("/")[1])))
             width = int(videoprobe["streams"][0]["width"])
             height = int(videoprobe["streams"][0]["height"])
-            videodata = VideoData(os.path.splitext(filename)[0], filename, maxframes, framerate, width, height)
+            videodata = VideoData(os.path.splitext(filename)[0], filename, framerate, width, height)
             return videodata
 
 #conversionInfo:
@@ -46,7 +45,7 @@ def calcAscii(imageArr, conversionInfo):
     pbr = (3 * imageArr[..., 0] + 10 * imageArr[..., 1] + imageArr[..., 2]) / 14   # perceived brightness, 0-253 so that the brightest character gets shown
     #pbr normalised to 0 to 1
     #also add gamma
-    normal = (pbr / 255.0) ** conversionInfo[3]
+    normal = (pbr / 253.0) ** conversionInfo[3]
     idx = np.digitize(normal, conversionInfo[2])-1
     asciimage = conversionInfo[1][idx].transpose(0,2,1,3).reshape(idx.shape[0]*conversionInfo[0], idx.shape[1]*conversionInfo[0])
     return asciimage
@@ -59,9 +58,8 @@ def showimage(result, conversionInfo, startStartTime, totalFrames):
     except ValueError as e:
         print(e)
         return
-  
     finalascii = calcAscii(np.asarray(inputimage, dtype=np.uint32),conversionInfo)
-    photoimage = ImageTk.PhotoImage(Image.fromarray(finalascii, "L").resize((720*2,720), Image.BILINEAR))#type:ignore
+    photoimage = ImageTk.PhotoImage(Image.fromarray(finalascii, "L").resize(displaySize,Image.Resampling.BILINEAR))#type:ignore
     label1.image = photoimage #type:ignore
     label1["image"] = photoimage
     endTime = datetime.datetime.now()
@@ -69,15 +67,15 @@ def showimage(result, conversionInfo, startStartTime, totalFrames):
     #print(videodata.mFrameTime)
     #timetowait = int((videodata.mFrameTime * 1000) - (asciiTime.total_seconds() / 1000))
     timetowait = int(max(1, videodata.mFrameTime - asciiTime.total_seconds() / 1000))
-    print(timetowait)
+    #print(timetowait)
     totalTime = datetime.datetime.now() - startStartTime
     totalFrames +=1
     if totalTime.seconds != 0 and totalFrames != 0:
         #print(f"{round(totalFrames / totalTime.total_seconds(), 1)} / {videodata.mFrameRate}")
-        # label2.text = f"fps: {str(round(totalFrames / totalTime.total_seconds(), 1))}" #type:ignore
-        # label2["text"] = f"fps: {str(round(totalFrames / totalTime.total_seconds(), 1))}"
-        label2.text = f"fps: {round(1 / (timetowait / 1000), 2)}" #type:ignore
-        label2["text"] = f"fps: {round(1 / (timetowait / 1000), 2)}"
+        label2.text = f"fps: {str(totalFrames / totalTime.total_seconds())}" #type:ignore
+        label2["text"] = f"fps: {str(totalFrames / totalTime.total_seconds())}"
+        # label2.text = f"fps: {round(1 / (timetowait / 1000), 2)}" #type:ignore
+        # label2["text"] = f"fps: {round(1 / (timetowait / 1000), 2)}"
 
     label3.text = f"Ascii Conversion Time: {asciiTime.total_seconds()}" #type:ignore
     label3["text"] = f"Ascii Conversion Time (Seconds): {asciiTime.total_seconds()}"
@@ -106,23 +104,45 @@ def createAsciiTiles(asciiPallete, tileSize, font):
 #--------- initialisation ----------
 #Generate Tiles
 #Darker -> Brighter
-asciiPallete = list(r"█▇▆▅▄▃▂▁")
+pallete1 = r"█▇▆▅▄▃▂▁"
+pallete2 = r"@%#*+=-:."
+pallete3 = r"█▓▒░"
+pallete4 = r"#*:."
+pallete5 = r"─│┼╋╂╀╁"
+pallete6 = r"01"
+pallete7 = r"◼◾▪▫▢▢▢"
+pallete8 = r"╫╪╬║═│─"
+pallete9 = r"ASCIIART"
+pallete10 =  r"•·∙."
+asciiPallete = list(pallete4)
 asciiPallete.reverse()
-asciiPallete.append(" ")
-tileSize = 8
+#asciiPallete.append(" ")
+
+tileSize =8
 font = ImageFont.truetype(r"C:\Users\Phill\source\repos\video-to-ascii\dejavu-sans-mono\ttf\DejaVuSansMono.ttf")
 bins, tiles = createAsciiTiles(asciiPallete, tileSize, font)
-filename = "input7.mp4"
+filename = "input5.mp4"
 videodata:VideoData = VideoData.CreateNew(filename) #type:ignore
+
 #------------------ /initialisation ------------------
 #----------- Video Streaming & Conversion ------------
 #we need to start streaming the video in
-size = (200*2,200)
+#maximum amount of characters along one side
+gamma = 1
+maxLen = 200
+scale = maxLen / max(videodata.mWidth, videodata.mHeight)
+size = (max(1, round(videodata.mWidth * scale)), max(1, round(videodata.mHeight * scale)))
+
+maxDisplay = 1280
+ascii_w, ascii_h = size[0] * tileSize, size[1] * tileSize
+displayScale = maxDisplay / max(ascii_w, ascii_h)
+displaySize = (round(ascii_w * displayScale), round(ascii_h * displayScale))
+print(f"Converting video: {videodata.mFileName}\nWith Framerate: {videodata.mFrameRate}\nUsing Pallete:{asciiPallete}\nWith Gamma: {gamma}\nat:{size}\nto:{displaySize}")
 ffmpegProcessCommand = ["ffmpeg", "-i", filename, "-f" , "rawvideo", "-pix_fmt", "rgb24", "-vf",f"scale={size[0]}:{size[1]}:flags=neighbor" ,"pipe:1"]
 result = subprocess.Popen(ffmpegProcessCommand, stdout=subprocess.PIPE, stderr = subprocess.DEVNULL)
 
 root = tk.Tk()
-root.geometry(f"1280x720")
+root.geometry(f"1920x1080")
 label2 = tk.Label(root, font=nametofont("TkTextFont"))
 label2.pack(anchor='nw')
 label3 = tk.Label(root, font=nametofont("TkTextFont"))
@@ -132,7 +152,7 @@ label1.pack()
 totaltime = 0
 startStartTime = datetime.datetime.now()
 totalFrames = 0
-conversionInfo = [tileSize, tiles, bins, 1]
+conversionInfo = [tileSize, tiles, bins, gamma]
 #                                        ^ gamma
 
 showimage(result, conversionInfo, startStartTime, totalFrames)
