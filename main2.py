@@ -7,18 +7,20 @@ import os
 import shutil
 import subprocess
 import tkinter as tk
-from tkinter.font import nametofont
+import tkinter.font as tkfont
 from PIL import Image, ImageTk, ImageDraw, ImageFont
 from alive_progress import alive_bar
-import datetime
+from datetime import datetime, timedelta
+import time
 class VideoData():
-    def __init__(self, name, filename, framerate, width, height):
+    def __init__(self, name, filename, framerate, width, height, duration):
         self.mName = name
         self.mFileName = filename
         self.mFrameRate = framerate
         self.mFrameTime = 1000 / framerate 
         self.mWidth = width
         self.mHeight = height
+        self.mDuration = duration
     @staticmethod
     def CreateNew(filename):
         try:
@@ -29,7 +31,8 @@ class VideoData():
             framerate = float(Fraction(int(videoprobe["streams"][0]["avg_frame_rate"].split("/")[0]), int(videoprobe["streams"][0]["avg_frame_rate"].split("/")[1])))
             width = int(videoprobe["streams"][0]["width"])
             height = int(videoprobe["streams"][0]["height"])
-            videodata = VideoData(os.path.splitext(filename)[0], filename, framerate, width, height)
+            duration = float(videoprobe["streams"][0]["duration"])
+            videodata = VideoData(os.path.splitext(filename)[0], filename, framerate, width, height, duration)
             return videodata
 
 #conversionInfo:
@@ -52,7 +55,7 @@ def calcAscii(imageArr, conversionInfo):
 
 
 def showimage(result, conversionInfo, startStartTime, totalFrames):
-    startTime = datetime.datetime.now()
+    startTime = time.perf_counter()
     try:
         inputimage = Image.frombytes("RGB", size, result.stdout.read(size[0] * size[1] * 3))
     except ValueError as e:
@@ -62,23 +65,28 @@ def showimage(result, conversionInfo, startStartTime, totalFrames):
     photoimage = ImageTk.PhotoImage(Image.fromarray(finalascii, "L").resize(displaySize,Image.Resampling.BILINEAR))#type:ignore
     label1.image = photoimage #type:ignore
     label1["image"] = photoimage
-    endTime = datetime.datetime.now()
+    endTime = time.perf_counter()
     asciiTime = (endTime-startTime)
-    #print(videodata.mFrameTime)
-    #timetowait = int((videodata.mFrameTime * 1000) - (asciiTime.total_seconds() / 1000))
-    timetowait = int(max(1, videodata.mFrameTime - asciiTime.total_seconds() / 1000))
-    #print(timetowait)
-    totalTime = datetime.datetime.now() - startStartTime
+    timetowait = int(max(1, videodata.mFrameTime - (asciiTime / 100)))
+    totalTime = datetime.now() - startStartTime
     totalFrames +=1
     if totalTime.seconds != 0 and totalFrames != 0:
-        #print(f"{round(totalFrames / totalTime.total_seconds(), 1)} / {videodata.mFrameRate}")
+        print(f"Frames: {totalFrames}")
+        print(f"Elapsed: {totalTime.total_seconds()}")
+        print(f"fps: {str(totalFrames / totalTime.total_seconds())}")
+        
         label2.text = f"fps: {str(totalFrames / totalTime.total_seconds())}" #type:ignore
         label2["text"] = f"fps: {str(totalFrames / totalTime.total_seconds())}"
+        
         # label2.text = f"fps: {round(1 / (timetowait / 1000), 2)}" #type:ignore
         # label2["text"] = f"fps: {round(1 / (timetowait / 1000), 2)}"
 
-    label3.text = f"Ascii Conversion Time: {asciiTime.total_seconds()}" #type:ignore
-    label3["text"] = f"Ascii Conversion Time (Seconds): {asciiTime.total_seconds()}"
+    label3.text = f"Ascii Conversion Time: {asciiTime}" #type:ignore
+    label3["text"] = f"Ascii Conversion Time (Seconds): {asciiTime}"
+    label4.text = f"Total Frames: {totalFrames}" #type:ignore
+    label4["text"] = f"Total Frames: {totalFrames}"
+    label5.text = f"Elapsed Time: {timedelta(seconds=totalTime.total_seconds())} / {timedelta(seconds=videodata.mDuration)}" #type:ignore
+    label5["text"] = f"Elapsed Time: {timedelta(seconds=totalTime.total_seconds())} / {timedelta(seconds=videodata.mDuration)}"
    
    
    
@@ -114,14 +122,15 @@ pallete7 = r"◼◾▪▫▢▢▢"
 pallete8 = r"╫╪╬║═│─"
 pallete9 = r"ASCIIART"
 pallete10 =  r"•·∙."
-asciiPallete = list(pallete4)
+pallete11 = r"$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\|()1{}[]?-_+~<>i!lI;:,^`'."
+asciiPallete = list(pallete2)
 asciiPallete.reverse()
 #asciiPallete.append(" ")
 
 tileSize =8
 font = ImageFont.truetype(r"C:\Users\Phill\source\repos\video-to-ascii\dejavu-sans-mono\ttf\DejaVuSansMono.ttf")
 bins, tiles = createAsciiTiles(asciiPallete, tileSize, font)
-filename = "input5.mp4"
+filename = "input11.mp4"
 videodata:VideoData = VideoData.CreateNew(filename) #type:ignore
 
 #------------------ /initialisation ------------------
@@ -129,7 +138,7 @@ videodata:VideoData = VideoData.CreateNew(filename) #type:ignore
 #we need to start streaming the video in
 #maximum amount of characters along one side
 gamma = 1
-maxLen = 200
+maxLen = 240
 scale = maxLen / max(videodata.mWidth, videodata.mHeight)
 size = (max(1, round(videodata.mWidth * scale)), max(1, round(videodata.mHeight * scale)))
 
@@ -142,15 +151,21 @@ ffmpegProcessCommand = ["ffmpeg", "-i", filename, "-f" , "rawvideo", "-pix_fmt",
 result = subprocess.Popen(ffmpegProcessCommand, stdout=subprocess.PIPE, stderr = subprocess.DEVNULL)
 
 root = tk.Tk()
-root.geometry(f"1920x1080")
-label2 = tk.Label(root, font=nametofont("TkTextFont"))
+root.geometry(f"1600x900")
+root.configure(bg="Black")
+labelfont = tkfont.Font(root,family="Poppins")
+label2 = tk.Label(root, font=labelfont, bg="black", foreground="white")
 label2.pack(anchor='nw')
-label3 = tk.Label(root, font=nametofont("TkTextFont"))
+label4 = tk.Label(root, font=labelfont, bg="black", foreground="white")
+label4.pack(anchor='nw')
+label5 = tk.Label(root, font=labelfont, bg="black", foreground="white")
+label5.pack(anchor='nw')
+label3 = tk.Label(root, font=labelfont, bg="black", foreground="white")
 label3.pack(anchor='nw')
-label1 = tk.Label(root)
+label1 = tk.Label(root, bg="black")
 label1.pack()
 totaltime = 0
-startStartTime = datetime.datetime.now()
+startStartTime = datetime.now()
 totalFrames = 0
 conversionInfo = [tileSize, tiles, bins, gamma]
 #                                        ^ gamma
