@@ -54,7 +54,7 @@ def calcAscii(imageArr, conversionInfo):
     return asciimage
 
 
-def showimage(result, conversionInfo, startStartTime, totalFrames):
+def showimage(result, conversionInfo, startStartTime, totalFrames, nextFrameTime):
     startTime = time.perf_counter()
     try:
         inputimage = Image.frombytes("RGB", size, result.stdout.read(size[0] * size[1] * 3))
@@ -65,32 +65,34 @@ def showimage(result, conversionInfo, startStartTime, totalFrames):
     photoimage = ImageTk.PhotoImage(Image.fromarray(finalascii, "L").resize(displaySize,Image.Resampling.BILINEAR))#type:ignore
     label1.image = photoimage #type:ignore
     label1["image"] = photoimage
-    endTime = time.perf_counter()
-    asciiTime = (endTime-startTime)
-    timetowait = int(max(1, videodata.mFrameTime - (asciiTime / 100)))
+    
     totalTime = datetime.now() - startStartTime
     totalFrames +=1
+    asciiTime = 0
+    timetowait = int(videodata.mFrameTime)
     if totalTime.seconds != 0 and totalFrames != 0:
-        print(f"Frames: {totalFrames}")
-        print(f"Elapsed: {totalTime.total_seconds()}")
-        print(f"fps: {str(totalFrames / totalTime.total_seconds())}")
+        endTime = time.perf_counter()
+        asciiTime = (endTime-startTime)
+        timetowait = int(max(1, videodata.mFrameTime - asciiTime * 1000))
+        # print(f"Frames: {totalFrames}")
+        # print(f"Elapsed: {totalTime.total_seconds()}")
+        # print(f"fps: {str(totalFrames / totalTime.total_seconds())}")
+        # print(f"Time To Wait: {timetowait}")
         
-        label2.text = f"fps: {str(totalFrames / totalTime.total_seconds())}" #type:ignore
-        label2["text"] = f"fps: {str(totalFrames / totalTime.total_seconds())}"
-        
-        # label2.text = f"fps: {round(1 / (timetowait / 1000), 2)}" #type:ignore
-        # label2["text"] = f"fps: {round(1 / (timetowait / 1000), 2)}"
+        label2.text = f"fps: {str(round(totalFrames / totalTime.total_seconds(), 2))}" #type:ignore
+        label2["text"] = f"fps: {str(round(totalFrames / totalTime.total_seconds(), 2))}"
 
-    label3.text = f"Ascii Conversion Time: {asciiTime}" #type:ignore
-    label3["text"] = f"Ascii Conversion Time (Seconds): {asciiTime}"
-    label4.text = f"Total Frames: {totalFrames}" #type:ignore
-    label4["text"] = f"Total Frames: {totalFrames}"
-    label5.text = f"Elapsed Time: {timedelta(seconds=totalTime.total_seconds())} / {timedelta(seconds=videodata.mDuration)}" #type:ignore
-    label5["text"] = f"Elapsed Time: {timedelta(seconds=totalTime.total_seconds())} / {timedelta(seconds=videodata.mDuration)}"
+    label3.text = f"Ascii Conversion Time (Seconds): {round(asciiTime, 2)} / {round(videodata.mFrameTime / 1000), 2}" #type:ignore
+    label3["text"] = f"Ascii Conversion Time (Seconds): {round(asciiTime, 2)} / {round((videodata.mFrameTime / 1000), 2)}"
+    label4.text = f"Frame: {totalFrames}" #type:ignore
+    label4["text"] = f"Frame: {totalFrames}"
+    label5.text = f"Elapsed Time: {timedelta(seconds=int(round(totalTime.total_seconds(), 2)))} / {timedelta(seconds=int(round(videodata.mDuration, 2)))}" #type:ignore
+    label5["text"] = f"Elapsed Time: {timedelta(seconds=int(round(totalTime.total_seconds(), 2)))} / {timedelta(seconds=int(round(videodata.mDuration, 2)))}"
    
    
-   
-    root.after(timetowait, lambda:showimage(result, conversionInfo, startStartTime, totalFrames))
+    nextFrameTime += videodata.mFrameTime / 1000
+    delay = max(1, int((nextFrameTime - time.perf_counter()) * 1000))
+    root.after(delay, lambda:showimage(result, conversionInfo, startStartTime, totalFrames, nextFrameTime))
 
 def createAsciiTiles(asciiPallete, tileSize, font):
     asciiTiles = np.zeros((len(asciiPallete), tileSize, tileSize), dtype=np.uint8)
@@ -117,12 +119,12 @@ pallete2 = r"@%#*+=-:."
 pallete3 = r"█▓▒░"
 pallete4 = r"#*:."
 pallete5 = r"─│┼╋╂╀╁"
-pallete6 = r"01"
+pallete6 = r"10"
 pallete7 = r"◼◾▪▫▢▢▢"
 pallete8 = r"╫╪╬║═│─"
 pallete9 = r"ASCIIART"
 pallete10 =  r"•·∙."
-pallete11 = r"$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\|()1{}[]?-_+~<>i!lI;:,^`'."
+pallete11 = r"@%persona#*+=-:."
 asciiPallete = list(pallete2)
 asciiPallete.reverse()
 #asciiPallete.append(" ")
@@ -130,7 +132,7 @@ asciiPallete.reverse()
 tileSize =8
 font = ImageFont.truetype(r"C:\Users\Phill\source\repos\video-to-ascii\dejavu-sans-mono\ttf\DejaVuSansMono.ttf")
 bins, tiles = createAsciiTiles(asciiPallete, tileSize, font)
-filename = "input11.mp4"
+filename = "input5.mp4"
 videodata:VideoData = VideoData.CreateNew(filename) #type:ignore
 
 #------------------ /initialisation ------------------
@@ -138,7 +140,7 @@ videodata:VideoData = VideoData.CreateNew(filename) #type:ignore
 #we need to start streaming the video in
 #maximum amount of characters along one side
 gamma = 1
-maxLen = 240
+maxLen = 200
 scale = maxLen / max(videodata.mWidth, videodata.mHeight)
 size = (max(1, round(videodata.mWidth * scale)), max(1, round(videodata.mHeight * scale)))
 
@@ -147,7 +149,7 @@ ascii_w, ascii_h = size[0] * tileSize, size[1] * tileSize
 displayScale = maxDisplay / max(ascii_w, ascii_h)
 displaySize = (round(ascii_w * displayScale), round(ascii_h * displayScale))
 print(f"Converting video: {videodata.mFileName}\nWith Framerate: {videodata.mFrameRate}\nUsing Pallete:{asciiPallete}\nWith Gamma: {gamma}\nat:{size}\nto:{displaySize}")
-ffmpegProcessCommand = ["ffmpeg", "-i", filename, "-f" , "rawvideo", "-pix_fmt", "rgb24", "-vf",f"scale={size[0]}:{size[1]}:flags=neighbor" ,"pipe:1"]
+ffmpegProcessCommand = ["ffmpeg", "-i", filename, "-f" , "rawvideo", "-pix_fmt", "rgb24", "-vf",f"scale={size[0]}:{size[1]}:flags=neighbor","pipe:1"]
 result = subprocess.Popen(ffmpegProcessCommand, stdout=subprocess.PIPE, stderr = subprocess.DEVNULL)
 
 root = tk.Tk()
@@ -169,7 +171,7 @@ startStartTime = datetime.now()
 totalFrames = 0
 conversionInfo = [tileSize, tiles, bins, gamma]
 #                                        ^ gamma
-
-showimage(result, conversionInfo, startStartTime, totalFrames)
+#the time calc for the last frame
+showimage(result, conversionInfo, startStartTime, totalFrames, time.perf_counter())
 root.mainloop()
 #---------- /Video Streaming & Conversion ------------
