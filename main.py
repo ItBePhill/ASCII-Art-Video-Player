@@ -1,5 +1,5 @@
 from ffmpeg import probe
-import ffmpeg.errors
+import ffmpeg
 from fractions import Fraction
 import numpy as np
 import math
@@ -81,8 +81,8 @@ def showimage(result, conversionInfo, startStartTime, totalFrames, nextFrameTime
         label2.text = f"fps: {str(round(totalFrames / totalTime.total_seconds(), 2))}" #type:ignore
         label2["text"] = f"fps: {str(round(totalFrames / totalTime.total_seconds(), 2))}"
 
-    label3.text = f"Ascii Conversion Time (Seconds): {round(asciiTime, 2)} / {round(videodata.mFrameTime / 1000), 2}" #type:ignore
-    label3["text"] = f"Ascii Conversion Time (Seconds): {round(asciiTime, 2)} / {round((videodata.mFrameTime / 1000), 2)}"
+    label3.text = f"Ascii Conversion Time (Millisconds): {round(asciiTime*1000, 2)} / {round(videodata.mFrameTime), 2}" #type:ignore
+    label3["text"] = f"Ascii Conversion Time (Millisconds): {round(asciiTime*1000, 2)} / {round((videodata.mFrameTime), 2)}"
     label4.text = f"Frame: {totalFrames}" #type:ignore
     label4["text"] = f"Frame: {totalFrames}"
     label5.text = f"Elapsed Time: {timedelta(seconds=int(round(totalTime.total_seconds(), 2)))} / {timedelta(seconds=int(round(videodata.mDuration, 2)))}" #type:ignore
