@@ -19,7 +19,7 @@ from fractions import Fraction
 TileSize = 8
 WindowSize = [1920,1080]
 sys.path.append(r"C:\ProgramData\chocolatey\lib\ffmpeg\tools\ffmpeg\bin")
-input_video =  os.path.join(os.path.dirname(__file__), "input6.mp4")
+input_video =  os.path.join(os.path.dirname(__file__), "input3.mp4")
 # First we need to take a video and turn it into images
 # we will use ffmpeg for this and save the images to a temp folder
 videoprobe = probe(input_video)
