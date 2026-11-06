@@ -124,7 +124,7 @@ pallete8 = r"╫╪╬║═│─"
 pallete9 = r"ASCIIART"
 pallete10 =  r"•·∙."
 pallete11 = r"@%persona#*+=-:."
-asciiPallete = list(pallete2)
+asciiPallete = list(pallete1)
 asciiPallete.reverse()
 #asciiPallete.append(" ")
 
@@ -154,7 +154,7 @@ result = subprocess.Popen(ffmpegProcessCommand, stdout=subprocess.PIPE, stderr =
 root = tk.Tk()
 root.geometry(f"1600x900")
 root.configure(bg="Black")
-labelfont = tkfont.Font(root,family="Poppins")
+labelfont = tkfont.Font(root,family="Monocraft")
 label2 = tk.Label(root, font=labelfont, bg="black", foreground="white")
 label2.pack(anchor='nw')
 label4 = tk.Label(root, font=labelfont, bg="black", foreground="white")
