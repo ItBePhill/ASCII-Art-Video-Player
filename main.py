@@ -124,14 +124,14 @@ pallete8 = r"╫╪╬║═│─"
 pallete9 = r"ASCIIART"
 pallete10 =  r"•·∙."
 pallete11 = r"@%persona#*+=-:."
-asciiPallete = list(pallete2)
+asciiPallete = list(pallete1)
 asciiPallete.reverse()
 #asciiPallete.append(" ")
 
 tileSize =8
-font = ImageFont.truetype(r"C:\Users\Phill\source\repos\video-to-ascii\dejavu-sans-mono\ttf\DejaVuSansMono.ttf")
+font = ImageFont.truetype(rf"{os.path.join(os.path.dirname(__file__), r"dejavu-sans-mono\ttf\DejaVuSansMono.ttf")}")
 bins, tiles = createAsciiTiles(asciiPallete, tileSize, font)
-filename = "input5.mp4"
+filename = "input.mp4"
 videodata:VideoData = VideoData.CreateNew(filename) #type:ignore
 
 #------------------ /initialisation ------------------
@@ -154,7 +154,7 @@ result = subprocess.Popen(ffmpegProcessCommand, stdout=subprocess.PIPE, stderr =
 root = tk.Tk()
 root.geometry(f"1600x900")
 root.configure(bg="Black")
-labelfont = tkfont.Font(root,family="Poppins")
+labelfont = tkfont.Font(root,family="Monocraft")
 label2 = tk.Label(root, font=labelfont, bg="black", foreground="white")
 label2.pack(anchor='nw')
 label4 = tk.Label(root, font=labelfont, bg="black", foreground="white")
