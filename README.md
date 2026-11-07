@@ -9,7 +9,9 @@
   <li>Display Size (displaySize): The length in pixels of the longest side of the final image</li>
 </l>
 External Modules:
-- ffmpeg-python | python-ffmpeg: https://pypi.org/project/ffmpeg-python/ | https://pypi.org/project/python-ffmpeg/
-- ffmpeg: https://ffmpeg.org/
-- pillow: https://pypi.org/project/pillow/
+<l>
+<li>ffmpeg-python | python-ffmpeg: https://pypi.org/project/ffmpeg-python/ | https://pypi.org/project/python-ffmpeg/</li>
+<li>ffmpeg: https://ffmpeg.org/</li>
+<li>pillow: https://pypi.org/project/pillow/</li>
+</l>
 
