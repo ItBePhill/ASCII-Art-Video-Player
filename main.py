@@ -53,7 +53,7 @@ def calcAscii(imageArr, conversionInfo):
     return asciimage
 
 
-def showimage(result, conversionInfo, startStartTime, totalFrames, nextFrameTime):
+def showimage(result, conversionInfo, startStartTime, totalFrames, nextFrameTime, photoimage:ImageTk.PhotoImage):
     startTime = time.perf_counter()
     try:
         inputimage = Image.frombytes("RGB", size, result.stdout.read(size[0] * size[1] * 3))
@@ -61,17 +61,20 @@ def showimage(result, conversionInfo, startStartTime, totalFrames, nextFrameTime
         print(e)
         return
     finalascii = calcAscii(np.asarray(inputimage, dtype=np.uint32),conversionInfo)
-    photoimage = ImageTk.PhotoImage(Image.fromarray(finalascii, "L").resize(displaySize,Image.Resampling.BILINEAR))#type:ignore
+    photoimage.paste(Image.fromarray(finalascii, "L"))
     label1.image = photoimage #type:ignore
     label1["image"] = photoimage
     
     totalTime = datetime.now() - startStartTime
     totalFrames +=1
     asciiTime = 0
-    timetowait = int(videodata.mFrameTime)
     if totalTime.seconds != 0 and totalFrames != 0:
         endTime = time.perf_counter()
         asciiTime = (endTime-startTime)
+        # print(f"Frames: {totalFrames}")
+        # print(f"Elapsed: {totalTime.total_seconds()}")
+        # print(f"fps: {str(totalFrames / totalTime.total_seconds())}")
+        # print(f"Time To Wait: {timetowait}")
         
         label2.text = f"fps: {str(round(totalFrames / totalTime.total_seconds(), 2))}" #type:ignore
         label2["text"] = f"fps: {str(round(totalFrames / totalTime.total_seconds(), 2))}"
@@ -86,7 +89,7 @@ def showimage(result, conversionInfo, startStartTime, totalFrames, nextFrameTime
    
     nextFrameTime += videodata.mFrameTime / 1000
     delay = max(1, int((nextFrameTime - time.perf_counter()) * 1000))
-    root.after(delay, lambda:showimage(result, conversionInfo, startStartTime, totalFrames, nextFrameTime))
+    root.after(delay, lambda:showimage(result, conversionInfo, startStartTime, totalFrames, nextFrameTime, photoimage))
 
 def torgb(hex):
     if type(hex) == "tuple":
@@ -132,7 +135,7 @@ asciiPallete.reverse()
 tileSize =8
 font = ImageFont.truetype(os.path.join(os.path.dirname(__file__), r"dejavu-sans-mono\ttf\DejaVuSansMono.ttf"))
 bins, tiles = createAsciiTiles(asciiPallete, tileSize, font)
-filename = "input7.mp4"
+filename = os.path.join("input_videos", "input.mp4")
 videodata:VideoData = VideoData.CreateNew(filename) #type:ignore
 
 #------------------ /initialisation ------------------
@@ -144,7 +147,7 @@ maxLen = 240
 scale = maxLen / max(videodata.mWidth, videodata.mHeight)
 size = (max(1, round(videodata.mWidth * scale)), max(1, round(videodata.mHeight * scale)))
 
-maxDisplay = 1280
+maxDisplay = 800
 ascii_w, ascii_h = size[0] * tileSize, size[1] * tileSize
 displayScale = maxDisplay / max(ascii_w, ascii_h)
 displaySize = (round(ascii_w * displayScale), round(ascii_h * displayScale))
@@ -171,6 +174,8 @@ startStartTime = datetime.now()
 totalFrames = 0
 conversionInfo = [tileSize, tiles, bins, gamma]
 #                                        ^ gamma
-showimage(result, conversionInfo, startStartTime, totalFrames, time.perf_counter())
+#the time calc for the last frame
+photoimage = ImageTk.PhotoImage(Image.new("L", (ascii_w, ascii_h), 0))#type:ignore
+showimage(result, conversionInfo, startStartTime, totalFrames, time.perf_counter(), photoimage)
 root.mainloop()
 #---------- /Video Streaming & Conversion ------------
