@@ -68,11 +68,9 @@ def showimage(result, conversionInfo, startStartTime, totalFrames, nextFrameTime
     totalTime = datetime.now() - startStartTime
     totalFrames +=1
     asciiTime = 0
-    timetowait = int(videodata.mFrameTime)
     if totalTime.seconds != 0 and totalFrames != 0:
         endTime = time.perf_counter()
         asciiTime = (endTime-startTime)
-        timetowait = int(max(1, videodata.mFrameTime - asciiTime * 1000))
         # print(f"Frames: {totalFrames}")
         # print(f"Elapsed: {totalTime.total_seconds()}")
         # print(f"fps: {str(totalFrames / totalTime.total_seconds())}")
@@ -124,7 +122,7 @@ pallete8 = r"╫╪╬║═│─"
 pallete9 = r"ASCIIART"
 pallete10 =  r"•·∙."
 pallete11 = r"@%persona#*+=-:."
-asciiPallete = list(pallete1)
+asciiPallete = list(pallete2)
 asciiPallete.reverse()
 #asciiPallete.append(" ")
 
