@@ -131,7 +131,7 @@ asciiPallete.reverse()
 tileSize =8
 font = ImageFont.truetype(os.path.join(os.path.dirname(__file__), r"dejavu-sans-mono\ttf\DejaVuSansMono.ttf"))
 bins, tiles = createAsciiTiles(asciiPallete, tileSize, font)
-filename = "input.mp4"
+filename = os.path.join("input_videos", "input.mp4")
 videodata:VideoData = VideoData.CreateNew(filename) #type:ignore
 
 #------------------ /initialisation ------------------
