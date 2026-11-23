@@ -72,11 +72,6 @@ def showimage(result, conversionInfo, startStartTime, totalFrames, nextFrameTime
     if totalTime.seconds != 0 and totalFrames != 0:
         endTime = time.perf_counter()
         asciiTime = (endTime-startTime)
-        timetowait = int(max(1, videodata.mFrameTime - asciiTime * 1000))
-        # print(f"Frames: {totalFrames}")
-        # print(f"Elapsed: {totalTime.total_seconds()}")
-        # print(f"fps: {str(totalFrames / totalTime.total_seconds())}")
-        # print(f"Time To Wait: {timetowait}")
         
         label2.text = f"fps: {str(round(totalFrames / totalTime.total_seconds(), 2))}" #type:ignore
         label2["text"] = f"fps: {str(round(totalFrames / totalTime.total_seconds(), 2))}"
@@ -93,7 +88,13 @@ def showimage(result, conversionInfo, startStartTime, totalFrames, nextFrameTime
     delay = max(1, int((nextFrameTime - time.perf_counter()) * 1000))
     root.after(delay, lambda:showimage(result, conversionInfo, startStartTime, totalFrames, nextFrameTime))
 
+def torgb(hex):
+    if type(hex) == "tuple":
+        return hex
+    return tuple(int(hex[i:i+2], 16) for i in (0, 2, 4))
 def createAsciiTiles(asciiPallete, tileSize, font):
+    # a list of hex or rgb
+    colourPallete = [torgb("")]
     asciiTiles = np.zeros((len(asciiPallete), tileSize, tileSize), dtype=np.uint8)
     asciiArray = np.array(asciiPallete)
     for i, char in enumerate(asciiArray):
@@ -124,22 +125,22 @@ pallete8 = r"╫╪╬║═│─"
 pallete9 = r"ASCIIART"
 pallete10 =  r"•·∙."
 pallete11 = r"@%persona#*+=-:."
-asciiPallete = list(pallete1)
+asciiPallete = list(pallete2)
 asciiPallete.reverse()
 #asciiPallete.append(" ")
 
 tileSize =8
 font = ImageFont.truetype(os.path.join(os.path.dirname(__file__), r"dejavu-sans-mono\ttf\DejaVuSansMono.ttf"))
 bins, tiles = createAsciiTiles(asciiPallete, tileSize, font)
-filename = "input.mp4"
+filename = "input7.mp4"
 videodata:VideoData = VideoData.CreateNew(filename) #type:ignore
 
 #------------------ /initialisation ------------------
 #----------- Video Streaming & Conversion ------------
 #we need to start streaming the video in
 #maximum amount of characters along one side
-gamma = 1
-maxLen = 200
+gamma = .75
+maxLen = 240
 scale = maxLen / max(videodata.mWidth, videodata.mHeight)
 size = (max(1, round(videodata.mWidth * scale)), max(1, round(videodata.mHeight * scale)))
 
@@ -170,7 +171,6 @@ startStartTime = datetime.now()
 totalFrames = 0
 conversionInfo = [tileSize, tiles, bins, gamma]
 #                                        ^ gamma
-#the time calc for the last frame
 showimage(result, conversionInfo, startStartTime, totalFrames, time.perf_counter())
 root.mainloop()
 #---------- /Video Streaming & Conversion ------------
