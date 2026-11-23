@@ -91,13 +91,13 @@ def showimage(result, conversionInfo, startStartTime, totalFrames, nextFrameTime
     delay = max(1, int((nextFrameTime - time.perf_counter()) * 1000))
     root.after(delay, lambda:showimage(result, conversionInfo, startStartTime, totalFrames, nextFrameTime, photoimage))
 
-def torgb(hex):
-    if type(hex) == "tuple":
-        return hex
-    return tuple(int(hex[i:i+2], 16) for i in (0, 2, 4))
+# def torgb(hex):
+#     if type(hex) == "tuple":
+#         return hex
+#     return tuple(int(hex[i:i+2], 16) for i in (0, 2, 4))
 def createAsciiTiles(asciiPallete, tileSize, font):
     # a list of hex or rgb
-    colourPallete = [torgb("")]
+    #colourPallete = [torgb("")]
     asciiTiles = np.zeros((len(asciiPallete), tileSize, tileSize), dtype=np.uint8)
     asciiArray = np.array(asciiPallete)
     for i, char in enumerate(asciiArray):
@@ -135,7 +135,7 @@ asciiPallete.reverse()
 tileSize =8
 font = ImageFont.truetype(os.path.join(os.path.dirname(__file__), r"dejavu-sans-mono\ttf\DejaVuSansMono.ttf"))
 bins, tiles = createAsciiTiles(asciiPallete, tileSize, font)
-filename = os.path.join("input_videos", "input.mp4")
+filename = os.path.join("input_videos", "input7.mp4")
 videodata:VideoData = VideoData.CreateNew(filename) #type:ignore
 
 #------------------ /initialisation ------------------
