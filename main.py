@@ -53,7 +53,7 @@ def calcAscii(imageArr, conversionInfo):
     return asciimage
 
 
-def showimage(result, conversionInfo, startStartTime, totalFrames, nextFrameTime):
+def showimage(result, conversionInfo, startStartTime, totalFrames, nextFrameTime, photoimage:ImageTk.PhotoImage):
     startTime = time.perf_counter()
     try:
         inputimage = Image.frombytes("RGB", size, result.stdout.read(size[0] * size[1] * 3))
@@ -61,7 +61,7 @@ def showimage(result, conversionInfo, startStartTime, totalFrames, nextFrameTime
         print(e)
         return
     finalascii = calcAscii(np.asarray(inputimage, dtype=np.uint32),conversionInfo)
-    photoimage = ImageTk.PhotoImage(Image.fromarray(finalascii, "L").resize(displaySize,Image.Resampling.BILINEAR))#type:ignore
+    photoimage.paste(Image.fromarray(finalascii, "L"))
     label1.image = photoimage #type:ignore
     label1["image"] = photoimage
     
@@ -89,7 +89,7 @@ def showimage(result, conversionInfo, startStartTime, totalFrames, nextFrameTime
    
     nextFrameTime += videodata.mFrameTime / 1000
     delay = max(1, int((nextFrameTime - time.perf_counter()) * 1000))
-    root.after(delay, lambda:showimage(result, conversionInfo, startStartTime, totalFrames, nextFrameTime))
+    root.after(delay, lambda:showimage(result, conversionInfo, startStartTime, totalFrames, nextFrameTime, photoimage))
 
 def createAsciiTiles(asciiPallete, tileSize, font):
     asciiTiles = np.zeros((len(asciiPallete), tileSize, tileSize), dtype=np.uint8)
@@ -141,7 +141,7 @@ maxLen = 200
 scale = maxLen / max(videodata.mWidth, videodata.mHeight)
 size = (max(1, round(videodata.mWidth * scale)), max(1, round(videodata.mHeight * scale)))
 
-maxDisplay = 1280
+maxDisplay = 800
 ascii_w, ascii_h = size[0] * tileSize, size[1] * tileSize
 displayScale = maxDisplay / max(ascii_w, ascii_h)
 displaySize = (round(ascii_w * displayScale), round(ascii_h * displayScale))
@@ -169,6 +169,7 @@ totalFrames = 0
 conversionInfo = [tileSize, tiles, bins, gamma]
 #                                        ^ gamma
 #the time calc for the last frame
-showimage(result, conversionInfo, startStartTime, totalFrames, time.perf_counter())
+photoimage = ImageTk.PhotoImage(Image.new("L", (ascii_w, ascii_h), 0))#type:ignore
+showimage(result, conversionInfo, startStartTime, totalFrames, time.perf_counter(), photoimage)
 root.mainloop()
 #---------- /Video Streaming & Conversion ------------
