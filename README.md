@@ -8,7 +8,7 @@
   <li>Max Length (maxLen): The maximum amount of ASCII characters on the longest side</li>
   <li>Display Size (displaySize): The length in pixels of the longest side of the final image</li>
 </l>
-External Modules:
+<h4>External Modules:</h4>
 <l>
 <li>ffmpeg-python | python-ffmpeg: https://pypi.org/project/ffmpeg-python/ | https://pypi.org/project/python-ffmpeg/</li>
 <li>ffmpeg: https://ffmpeg.org/</li>
